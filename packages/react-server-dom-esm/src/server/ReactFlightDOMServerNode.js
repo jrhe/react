@@ -348,23 +348,16 @@ function decodeReplyFromBusboy<T>(
       // we queue any fields we receive until the previous file is done.
       queuedFields.push(name, value);
     } else {
-      try {
-        resolveField(response, name, value);
-      } catch (error) {
-        busboyStream.destroy(error);
-      }
+      resolveField(response, name, value);
     }
   });
   busboyStream.on('file', (name, value, {filename, encoding, mimeType}) => {
     if (encoding.toLowerCase() === 'base64') {
-      busboyStream.destroy(
-        new Error(
-          "React doesn't accept base64 encoded file uploads because we don't expect " +
-            "form data passed from a browser to ever encode data that way. If that's " +
-            'the wrong assumption, we can easily fix it.',
-        ),
+      throw new Error(
+        "React doesn't accept base64 encoded file uploads because we don't expect " +
+          "form data passed from a browser to ever encode data that way. If that's " +
+          'the wrong assumption, we can easily fix it.',
       );
-      return;
     }
     pendingFiles++;
     const file = resolveFileInfo(response, name, filename, mimeType);
@@ -372,18 +365,14 @@ function decodeReplyFromBusboy<T>(
       resolveFileChunk(response, file, chunk);
     });
     value.on('end', () => {
-      try {
-        resolveFileComplete(response, name, file);
-        pendingFiles--;
-        if (pendingFiles === 0) {
-          // Release any queued fields
-          for (let i = 0; i < queuedFields.length; i += 2) {
-            resolveField(response, queuedFields[i], queuedFields[i + 1]);
-          }
-          queuedFields.length = 0;
+      resolveFileComplete(response, name, file);
+      pendingFiles--;
+      if (pendingFiles === 0) {
+        // Release any queued fields
+        for (let i = 0; i < queuedFields.length; i += 2) {
+          resolveField(response, queuedFields[i], queuedFields[i + 1]);
         }
-      } catch (error) {
-        busboyStream.destroy(error);
+        queuedFields.length = 0;
       }
     });
   });

@@ -19,8 +19,6 @@ import {
 } from '../shared/ReactFlightImportMetadata';
 import {prepareDestinationWithChunks} from 'react-client/src/ReactFlightClientConfig';
 
-import hasOwnProperty from 'shared/hasOwnProperty';
-
 export type ServerManifest = {
   [string]: Array<string>,
 };
@@ -80,10 +78,7 @@ export function preloadModule<T>(
 
 export function requireModule<T>(metadata: ClientReference<T>): T {
   const moduleExports = parcelRequire(metadata[ID]);
-  if (hasOwnProperty.call(moduleExports, metadata[NAME])) {
-    return moduleExports[metadata[NAME]];
-  }
-  return (undefined: any);
+  return moduleExports[metadata[NAME]];
 }
 
 export function getModuleDebugInfo<T>(
